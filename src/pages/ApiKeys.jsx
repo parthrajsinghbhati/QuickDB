@@ -4,8 +4,8 @@ import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
 
-const keyMetadata = ({ id, name, keyPrefix, createdAt, lastUsedAt }) => (
-  { id, name, keyPrefix, createdAt, lastUsedAt }
+const keyMetadata = ({ id, name, keyPrefix, createdAt, lastUsedAt, grants = [] }) => (
+  { id, name, keyPrefix, createdAt, lastUsedAt, grants }
 );
 
 const ApiKeys = () => {
@@ -15,6 +15,12 @@ const ApiKeys = () => {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
   const [newKeyName, setNewKeyName] = useState('');
+  const [tableId, setTableId] = useState('');
+  const [access, setAccess] = useState('read');
+  const [tables, setTables] = useState([]);
+  const [nextAfter, setNextAfter] = useState(null);
+  const [loadingTables, setLoadingTables] = useState(true);
+  const [tablesError, setTablesError] = useState(false);
   const [newKey, setNewKey] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -34,21 +40,38 @@ const ApiKeys = () => {
     }
   };
 
+  const fetchTablePage = async (after = null) => {
+    setLoadingTables(true);
+    setTablesError(false);
+    try {
+      const response = await api.get(after === null ? '/keys/tables' : `/keys/tables?after=${after}`);
+      setTables((current) => after === null ? response.data.tables : [...current, ...response.data.tables]);
+      setNextAfter(response.data.nextAfter);
+    } catch {
+      setTablesError(true);
+    } finally {
+      setLoadingTables(false);
+    }
+  };
+
   useEffect(() => {
     fetchApiKeys();
+    fetchTablePage();
   }, []);
 
-  const handleCreateKey = async () => {
-    if (loading || creating || !newKeyName.trim()) return;
+  const handleCreateKey = async (event) => {
+    event.preventDefault();
+    if (loading || creating || !newKeyName.trim() || !tableId) return;
     setCreating(true);
     try {
-      const response = await api.post('/keys', { name: newKeyName.trim() });
+      const response = await api.post('/keys', { name: newKeyName.trim(), tableId: Number(tableId), access });
       const { key } = response.data;
       const metadata = keyMetadata(response.data);
       setApiKeys((current) => [metadata, ...current]);
       setNewKey({ id: metadata.id, secret: key });
       setCopied(false);
       setNewKeyName('');
+      setAccess('read');
       setError(null);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create API key');
@@ -99,25 +122,54 @@ const ApiKeys = () => {
               </div>
               Provision Access Token
             </h2>
-            <div className="flex flex-col md:flex-row gap-4 relative z-10">
-              <input
-                type="text"
-                aria-label="API key name"
-                maxLength={100}
-                value={newKeyName}
-                onChange={(e) => setNewKeyName(e.target.value)}
-                placeholder="Ex: Production Vercel App"
-                className="flex-1 bg-surface-container border border-outline-variant/20 rounded-xl px-5 py-4 text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-medium shadow-inner"
-              />
+            <form method="post" onSubmit={handleCreateKey} className="relative z-10 grid gap-4 md:grid-cols-2">
+              <label className="flex flex-col gap-2 text-sm font-semibold">
+                API key name
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="Ex: Production Vercel App"
+                  className="flex-1 bg-surface-container border border-outline-variant/20 rounded-xl px-5 py-4 text-on-surface placeholder-on-surface-variant/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-medium shadow-inner"
+                />
+              </label>
+              <div>
+                <label className="flex flex-col gap-2 text-sm font-semibold">
+                  Table
+                  <select name="tableId" required value={tableId} onChange={(event) => setTableId(event.target.value)} className="min-w-0 rounded-xl border border-outline-variant/20 bg-surface-container px-4 py-4 text-on-surface">
+                    <option value="">{loadingTables && tables.length === 0 ? 'Loading tables…' : 'Choose a table'}</option>
+                    {tables.map((table) => <option key={table.id} value={table.id}>{table.database.name} / {table.name}</option>)}
+                  </select>
+                </label>
+                {!loadingTables && !tablesError && tables.length === 0 && (
+                  <p className="mt-2 text-sm text-on-surface-variant">Create a table before generating a key.</p>
+                )}
+                {tablesError && <p role="alert" className="mt-2 text-sm text-error">Could not load tables.</p>}
+                {(nextAfter !== null || tablesError) && (
+                  <button type="button" disabled={loadingTables} onClick={() => fetchTablePage(nextAfter)} className="mt-2 text-sm font-semibold text-primary disabled:opacity-50">
+                    {loadingTables ? 'Loading…' : tablesError ? 'Retry loading tables' : 'Load more tables'}
+                  </button>
+                )}
+              </div>
+              <label className="flex flex-col gap-2 text-sm font-semibold">
+                Permissions
+                <select name="access" value={access} onChange={(event) => setAccess(event.target.value)} className="rounded-xl border border-outline-variant/20 bg-surface-container px-4 py-4 text-on-surface">
+                  <option value="read">Read only</option>
+                  <option value="read-write">Read and write</option>
+                </select>
+              </label>
               <button
-                onClick={handleCreateKey}
-                disabled={loading || creating || !newKeyName.trim()}
-                className="cta-gradient neon-bloom disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-8 py-4 rounded-xl transition-transform hover:scale-[1.02] flex items-center justify-center gap-3 shadow-lg"
+                type="submit"
+                disabled={loading || creating || !newKeyName.trim() || !tableId}
+                className="cta-gradient neon-bloom self-end disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-8 py-4 rounded-xl transition-transform hover:scale-[1.02] flex items-center justify-center gap-3 shadow-lg"
               >
                 {creating ? <Loader className="animate-spin" size={20} /> : <Plus size={20} strokeWidth={3} />}
                 Generate Token
               </button>
-            </div>
+            </form>
           </div>
 
           {newKey && (
@@ -176,6 +228,15 @@ const ApiKeys = () => {
                         </span>
                       </div>
                       {key.keyPrefix && <code className="inline-block rounded-lg bg-surface-container px-4 py-2 font-mono text-sm text-primary">{key.keyPrefix}…</code>}
+                      {key.grants.length === 0 ? (
+                        <p className="mt-3 text-sm text-on-surface-variant">No table access</p>
+                      ) : (
+                        <ul aria-label="Table permissions" className="mt-3 space-y-1 text-sm text-on-surface-variant">
+                          {key.grants.map((grant) => (
+                            <li key={grant.tableId}>{grant.table.database.name} / {grant.table.name} · {grant.canWrite ? 'Read and write' : 'Read only'}</li>
+                          ))}
+                        </ul>
+                      )}
                       {key.lastUsedAt && (
                         <p className="text-xs font-mono font-medium text-on-surface-variant/70 mt-3 flex items-center gap-2">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>

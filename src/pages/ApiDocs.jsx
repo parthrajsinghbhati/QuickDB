@@ -126,7 +126,7 @@ const ApiDocs = () => {
             <div className="flex-1 min-w-0">
               <div className="mb-10">
                 <h1 className="text-4xl md:text-5xl font-extrabold text-on-surface tracking-tight mb-2">API Reference</h1>
-                <p className="text-on-surface-variant text-lg">Run these examples on your server with your key stored in the QUICKDB_API_KEY environment variable.</p>
+                <p className="text-on-surface-variant text-lg">Run these examples on your server with QUICKDB_API_KEY set to a key for this table. Creating, updating, and deleting records require read and write access.</p>
               </div>
 
               {/* Base URL Card */}
