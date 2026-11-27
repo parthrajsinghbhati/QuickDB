@@ -1,8 +1,9 @@
-import type { Table, TableRecord, Pagination } from '../types';
+import type { Table, TableRecord, Pagination, JsonValue } from '../types';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, Loader, ChevronLeft, ChevronRight, RefreshCw, Database } from 'lucide-react';
 import TableGrid from '../components/TableGrid';
+import RecordEditor from '../components/RecordEditor';
 import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
@@ -17,6 +18,7 @@ const TableDetail = () => {
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [editing, setEditing] = useState<{ tableId: string; record: TableRecord | null } | null>(null);
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -35,6 +37,7 @@ const TableDetail = () => {
   const fetchRecords = useCallback(async (page = 1) => {
     try {
       setRefreshing(true);
+      setError(null);
       const response = await api.get<{ records: TableRecord[]; pagination: Pagination }>(`/data/${tableId}/records`, {
         params: { page, limit: 50 }
       });
@@ -79,6 +82,20 @@ const TableDetail = () => {
   };
 
   const columns = getColumns();
+  const activeEditor = editing && editing.tableId === tableId ? editing : null;
+
+  const openEditor = (record: TableRecord | null) => {
+    if (tableId && table?.id === Number(tableId) && !refreshing) setEditing({ tableId, record });
+  };
+
+  const saveRecord = async (data: Record<string, JsonValue>) => {
+    if (!activeEditor) return;
+    const endpoint = `/data/${activeEditor.tableId}/records`;
+    if (activeEditor.record) await api.put(`${endpoint}/${activeEditor.record.id}`, data);
+    else await api.post(endpoint, data);
+    setEditing(null);
+    await fetchRecords(activeEditor.record ? pagination.page : 1);
+  };
 
   return (
     <div className="min-h-screen bg-background font-body text-on-background transition-colors">
@@ -107,19 +124,26 @@ const TableDetail = () => {
             <div className="flex gap-4">
               <button 
                 onClick={() => fetchRecords(pagination.page)}
+                disabled={refreshing}
                 className="p-3.5 bg-surface-container border border-outline-variant/20 hover:border-primary/50 text-on-surface rounded-xl transition-all shadow-sm cursor-pointer"
                 title="Refresh Data"
               >
                 <RefreshCw size={20} className={refreshing ? 'animate-spin' : ''} />
               </button>
               <button 
-                className="flex items-center justify-center gap-2 px-6 py-3.5 cta-gradient text-white rounded-xl hover:scale-[1.02] transition-transform shadow-[0_4px_20px_rgba(110,59,215,0.4)] font-bold cursor-pointer"
+                onClick={() => openEditor(null)}
+                disabled={refreshing || table?.id !== Number(tableId)}
+                className="disabled:opacity-50 flex items-center justify-center gap-2 px-6 py-3.5 cta-gradient text-white rounded-xl hover:scale-[1.02] transition-transform shadow-[0_4px_20px_rgba(110,59,215,0.4)] font-bold cursor-pointer"
               >
                 <Plus size={20} strokeWidth={3} />
                 Add Record
               </button>
             </div>
           </div>
+
+          {activeEditor && (
+            <RecordEditor columns={columns} record={activeEditor.record} onSave={saveRecord} onClose={() => setEditing(null)} />
+          )}
 
           {/* Data Table */}
           <div className="glass-card rounded-[2rem] border border-outline-variant/20 overflow-hidden shadow-2xl">
@@ -141,7 +165,7 @@ const TableDetail = () => {
                   columns={columns}
                   records={records}
                   onDeleteRecord={handleDeleteRecord}
-                  onEditRecord={(record) => console.log('Edit record:', record)}
+                  onEditRecord={openEditor}
                 />
 
                 {/* Pagination Footer */}
@@ -153,7 +177,7 @@ const TableDetail = () => {
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => handlePageChange(pagination.page - 1)}
-                      disabled={pagination.page === 1}
+                      disabled={refreshing || pagination.page === 1}
                       className="p-3 rounded-full bg-surface-container border border-outline-variant/10 text-on-surface-variant hover:text-primary hover:border-primary/50 disabled:opacity-30 disabled:hover:border-outline-variant/10 disabled:hover:text-on-surface-variant disabled:cursor-not-allowed transition-all"
                     >
                       <ChevronLeft size={18} />
@@ -163,7 +187,7 @@ const TableDetail = () => {
                     </span>
                     <button
                       onClick={() => handlePageChange(pagination.page + 1)}
-                      disabled={pagination.page === pagination.totalPages}
+                      disabled={refreshing || pagination.page >= pagination.totalPages}
                       className="p-3 rounded-full bg-surface-container border border-outline-variant/10 text-on-surface-variant hover:text-primary hover:border-primary/50 disabled:opacity-30 disabled:hover:border-outline-variant/10 disabled:hover:text-on-surface-variant disabled:cursor-not-allowed transition-all"
                     >
                       <ChevronRight size={18} />
