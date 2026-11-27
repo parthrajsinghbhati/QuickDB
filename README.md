@@ -27,7 +27,7 @@ QuickDB is a visual database management tool that allows users to create databas
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js 22.12 or newer within the 22.x series
 - npm
 
 ### Installation
@@ -61,6 +61,10 @@ QuickDB is a visual database management tool that allows users to create databas
 - `npm run preview`: Preview the production build locally.
 - `npm run lint`: Run ESLint to check for code quality issues.
 - `npm run typecheck`: Check the frontend TypeScript source.
+
+## Continuous integration
+
+On pull requests and pushes to `main`, GitHub Actions runs the TypeScript check, ESLint, and the production build. Open the **Actions** tab on GitHub to see the results. For the same checks locally, run `npm run typecheck`, `npm run lint`, and `npm run build`.
 
 ## Project Structure
 
