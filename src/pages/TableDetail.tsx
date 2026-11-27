@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import type { Table, TableRecord, Pagination } from '../types';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, Loader, ChevronLeft, ChevronRight, RefreshCw, Database } from 'lucide-react';
 import TableGrid from '../components/TableGrid';
@@ -10,10 +11,10 @@ const TableDetail = () => {
   const { databaseId, tableId } = useParams();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [table, setTable] = useState(null);
-  const [records, setRecords] = useState([]);
+  const [table, setTable] = useState<Table | null>(null);
+  const [records, setRecords] = useState<TableRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [refreshing, setRefreshing] = useState(false);
 
@@ -21,20 +22,20 @@ const TableDetail = () => {
     setSidebarOpen(!sidebarOpen);
   };
 
-  const fetchTableDetails = async () => {
+  const fetchTableDetails = useCallback(async () => {
     try {
-      const response = await api.get(`/tables/${tableId}`);
+      const response = await api.get<Table>(`/tables/${tableId}`);
       setTable(response.data);
     } catch (err) {
       console.error('Failed to fetch table details:', err);
       setError('Failed to load table details');
     }
-  };
+  }, [tableId]);
 
-  const fetchRecords = async (page = 1) => {
+  const fetchRecords = useCallback(async (page = 1) => {
     try {
       setRefreshing(true);
-      const response = await api.get(`/data/${tableId}/records`, {
+      const response = await api.get<{ records: TableRecord[]; pagination: Pagination }>(`/data/${tableId}/records`, {
         params: { page, limit: 50 }
       });
       setRecords(response.data.records);
@@ -46,25 +47,25 @@ const TableDetail = () => {
       setRefreshing(false);
       setLoading(false);
     }
-  };
+  }, [tableId]);
 
   useEffect(() => {
     fetchTableDetails();
     fetchRecords(1);
-  }, [tableId]);
+  }, [fetchTableDetails, fetchRecords]);
 
-  const handlePageChange = (newPage) => {
+  const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= pagination.totalPages) {
       fetchRecords(newPage);
     }
   };
 
-  const handleDeleteRecord = async (recordId) => {
+  const handleDeleteRecord = async (recordId: number) => {
     if (!window.confirm('Are you sure you want to delete this record?')) return;
     try {
       await api.delete(`/data/${tableId}/records/${recordId}`);
       fetchRecords(pagination.page);
-    } catch (err) {
+    } catch {
       alert('Failed to delete record');
     }
   };

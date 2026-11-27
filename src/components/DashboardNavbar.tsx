@@ -1,16 +1,17 @@
+import type { User } from '../types';
 import React, { useState, useEffect, useRef } from "react";
-import { Database, Book, User, LogOut, ChevronDown } from "lucide-react";
+import { Database, Book, User as UserIcon, LogOut, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import api from "../services/api";
+import api, { getApiError } from "../services/api";
 import { handleLogout as clearSession } from "../utils/auth";
 
-const DashboardNavbar = ({ toggleSidebar }) => {
+const DashboardNavbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  const dropdownRef = useRef(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
@@ -22,8 +23,8 @@ const DashboardNavbar = ({ toggleSidebar }) => {
       }
     }
 
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
     };
@@ -38,7 +39,7 @@ const DashboardNavbar = ({ toggleSidebar }) => {
     try {
       await api.post('/auth/logout');
     } catch (error) {
-      if (error.response?.status !== 401) {
+      if (getApiError(error)?.status !== 401) {
         setLogoutError("Could not log out. Try again.");
         setLoggingOut(false);
         return;
@@ -78,7 +79,7 @@ const DashboardNavbar = ({ toggleSidebar }) => {
           >
             <span className="text-sm font-medium text-on-surface group-hover:text-primary transition-colors">{user?.name || 'User'}</span>
             <div className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center border border-outline-variant/10">
-              <User className="h-4 w-4 text-primary" />
+              <UserIcon className="h-4 w-4 text-primary" />
             </div>
             <ChevronDown className={`h-4 w-4 text-on-surface-variant transition-transform hidden sm:block mr-1 ${isDropdownOpen ? 'rotate-180' : ''}`} />
           </button>

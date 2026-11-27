@@ -1,4 +1,4 @@
-export const isTokenValid = (token) => {
+export const isTokenValid = (token: string | null) => {
     if (!token) return false;
     try {
         const payloadBase64 = token.split('.')[1];

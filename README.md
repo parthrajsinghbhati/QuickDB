@@ -60,6 +60,7 @@ QuickDB is a visual database management tool that allows users to create databas
 - `npm run build`: Build the application for production.
 - `npm run preview`: Preview the production build locally.
 - `npm run lint`: Run ESLint to check for code quality issues.
+- `npm run typecheck`: Check the frontend TypeScript source.
 
 ## Project Structure
 

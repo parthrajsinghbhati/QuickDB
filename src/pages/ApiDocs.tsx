@@ -1,18 +1,19 @@
+import type { Database, Table } from '../types';
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, ChevronRight, Database, Table as TableIcon, Code, Server } from 'lucide-react';
+import { Copy, Check, ChevronRight, Database as DatabaseIcon, Table as TableIcon, Code, Server } from 'lucide-react';
 import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
 import useDatabases from '../hooks/useDatabases';
-import { useDatabaseContext } from '../context/DatabaseContext';
+import { useDatabaseContext } from '../context/databaseState';
 import { BASE_URL } from '../services/api';
 
 const ApiDocs = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { databases, fetchDatabases, loading } = useDatabases();
   const { fetchTables, tables } = useDatabaseContext();
-  const [selectedDatabase, setSelectedDatabase] = useState(null);
-  const [selectedTable, setSelectedTable] = useState(null);
-  const [copied, setCopied] = useState(null);
+  const [selectedDatabase, setSelectedDatabase] = useState<Database | null>(null);
+  const [selectedTable, setSelectedTable] = useState<Table | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDatabases();
@@ -28,7 +29,7 @@ const ApiDocs = () => {
     setSidebarOpen(!sidebarOpen);
   };
 
-  const handleCopy = (text, id) => {
+  const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopied(id);
     setTimeout(() => setCopied(null), 2000);
@@ -36,7 +37,7 @@ const ApiDocs = () => {
 
   const baseUrl = `${BASE_URL}/data`;
 
-  const getCodeExample = (method, tableId) => {
+  const getCodeExample = (method: string, tableId: number) => {
     const url = `${baseUrl}/${tableId}/records`;
 
     switch (method) {
@@ -69,7 +70,7 @@ const ApiDocs = () => {
               <div className="glass-card rounded-[2rem] border border-outline-variant/20 p-5 sticky top-28 shadow-xl">
                 <h3 className="text-xl font-bold text-on-surface mb-6 flex items-center gap-3">
                   <div className="p-2 bg-primary-container/20 rounded-xl border border-primary/20">
-                    <Database className="w-5 h-5 text-primary" />
+                    <DatabaseIcon className="w-5 h-5 text-primary" />
                   </div>
                   Databases
                 </h3>

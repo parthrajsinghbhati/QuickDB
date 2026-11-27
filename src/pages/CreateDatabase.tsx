@@ -21,7 +21,7 @@ const CreateDatabase = () => {
     try {
       await createDatabase(name, description);
       navigate('/dashboard/databases');
-    } catch (err) {
+    } catch {
       // Error is handled by context and displayed below
     }
   };
@@ -77,7 +77,7 @@ const CreateDatabase = () => {
                     Description
                   </label>
                   <textarea 
-                    rows="4"
+                    rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what this database will be used for..."

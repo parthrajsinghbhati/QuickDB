@@ -1,11 +1,12 @@
+import type { Database } from '../types';
 import React from 'react'
-import { Database, Trash2, ExternalLink } from 'lucide-react'
+import { Database as DatabaseIcon, Trash2, ExternalLink } from 'lucide-react'
 import useDatabases from '../hooks/useDatabases'
 
-const DatabaseCard = ({ db }) => {
+const DatabaseCard = ({ db }: { db: Database }) => {
   const { deleteDatabase } = useDatabases();
 
-  const handleDelete = async (e) => {
+  const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm(`Delete “${db.name}” and all its tables and records? This also removes API key access to those tables.`)) {
       try {
@@ -23,14 +24,14 @@ const DatabaseCard = ({ db }) => {
       <div className="flex items-start justify-between mb-5 relative z-10">
         <div className="flex flex-col gap-3">
           <div className="p-3 w-12 h-12 flex items-center justify-center bg-primary-container/20 rounded-xl border border-primary/20 group-hover:scale-110 transition-transform duration-300">
-            <Database className="text-primary" size={24} />
+            <DatabaseIcon className="text-primary" size={24} />
           </div>
           <div>
             <h3 className="text-xl font-bold text-on-surface tracking-tight group-hover:text-primary transition-colors">{db.name}</h3>
           </div>
         </div>
         <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest ${
-          (db.status || 'active') === 'active' 
+          (db.status || 'active') === 'active'
             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.1)]' 
             : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/20'
         }`}>
@@ -50,7 +51,7 @@ const DatabaseCard = ({ db }) => {
         <div className="w-px h-6 bg-outline-variant/20"></div>
         <div className="flex flex-col">
           <span className="uppercase text-[10px] tracking-widest opacity-70 mb-0.5">Updated</span>
-          <span className="text-on-surface">{db.updatedAt ? new Date(db.updatedAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year:'2-digit'}) : (db.lastUpdated || 'Recently')}</span>
+          <span className="text-on-surface">{db.updatedAt ? new Date(db.updatedAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year:'2-digit'}) : 'Recently'}</span>
         </div>
       </div>
 

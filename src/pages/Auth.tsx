@@ -1,6 +1,7 @@
+import type { User } from '../types';
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../services/api";
+import api, { getApiError } from "../services/api";
 import { isTokenValid, handleLogout } from "../utils/auth";
 
 // --- Subcomponents for clean DOM ---
@@ -16,7 +17,7 @@ const BackgroundEffects = () => (
     </>
 );
 
-const AuthInput = ({ label, type, name, value, onChange, placeholder, disabled, rightElement }) => (
+const AuthInput = ({ label, type, name, value, onChange, placeholder, disabled, rightElement }: { label: string; type: string; name: string; value: string; onChange: React.ChangeEventHandler<HTMLInputElement>; placeholder: string; disabled: boolean; rightElement?: React.ReactNode }) => (
     <div className="space-y-2">
         <div className="flex justify-between items-end px-1">
             <label className="text-xs font-mono uppercase tracking-widest text-on-surface-variant ml-1">{label}</label>
@@ -62,30 +63,30 @@ const Auth = () => {
         }
     }, [navigate]);
 
-    const onChangeHandler = (e) => {
+    const onChangeHandler = (e: React.ChangeEvent<HTMLInputElement>) => {
         setData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
-    const getErrorMessage = (error, currentState) => {
-        const status = error.response?.status;
-        const result = error.response?.data;
+    const getErrorMessage = (error: unknown, currentState: string) => {
+        const status = getApiError(error)?.status;
+        const result = getApiError(error)?.data;
         
         if (status === 401 && currentState === 'login') return 'Invalid email or password.';
         if (status === 400 && currentState === 'register') {
             return result?.message === 'User already exists' 
               ? 'User already exists. Please log in.' 
-              : (result.errors?.[0]?.msg || 'Please check the form and try again.');
+              : (result?.errors?.[0]?.msg || 'Please check the form and try again.');
         }
         return result?.message || result?.error || result?.errors?.[0]?.msg || 'An error occurred';
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError("");
         setLoading(true);
         try {
             const endpoint = state === 'login' ? '/auth/login' : '/auth/register';
-            const response = await api.post(endpoint, data);
+            const response = await api.post<{ token: string; user: User }>(endpoint, data);
             
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('user', JSON.stringify(response.data.user));

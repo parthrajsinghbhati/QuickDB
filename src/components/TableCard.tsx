@@ -1,9 +1,10 @@
+import type { Table } from '../types';
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Table, Trash2, Database, AlignLeft, Hash, Calendar, Layers } from 'lucide-react'
+import { Table as TableIcon, Trash2, Database, AlignLeft, Hash, Calendar, Layers } from 'lucide-react'
 import useTables from '../hooks/useTables'
 
-const TableCard = ({ table }) => {
+const TableCard = ({ table }: { table: Table }) => {
   const navigate = useNavigate();
   const { deleteTable } = useTables();
   
@@ -13,7 +14,7 @@ const TableCard = ({ table }) => {
     }
   };
 
-  const handleDelete = async (e) => {
+  const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm(`Delete “${table.name}” and all its records? This also removes API key access to the table.`)) {
       try {
@@ -34,7 +35,7 @@ const TableCard = ({ table }) => {
       <div className="flex items-start justify-between mb-6 relative z-10">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-tertiary/10 rounded-xl border border-tertiary/20 group-hover:scale-110 group-hover:bg-tertiary/20 transition-all duration-300">
-            <Table className="text-tertiary shadow-[0_0_10px_rgba(176,174,255,0.4)]" size={24} />
+            <TableIcon className="text-tertiary shadow-[0_0_10px_rgba(176,174,255,0.4)]" size={24} />
           </div>
           <div>
             <h3 className="text-xl font-bold text-on-surface tracking-tight group-hover:text-tertiary transition-colors">{table.name}</h3>

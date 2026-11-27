@@ -43,8 +43,8 @@ const DatabaseDetail = () => {
     }
   }, [id, fetchDatabaseById, fetchTables, searchQuery, sortOption]);
 
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= pagination.totalPages) {
+  const handlePageChange = (newPage: number) => {
+    if (id && newPage >= 1 && newPage <= pagination.totalPages) {
       let sortBy = 'createdAt';
       let order = 'desc';
 

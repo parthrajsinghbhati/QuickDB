@@ -1,27 +1,28 @@
+import type { KeyMetadata, TableOption } from '../types';
 import React, { useState, useEffect } from 'react';
 import { Key, Plus, Trash2, Copy, Check, AlertCircle, Loader } from 'lucide-react';
 import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
-import api from '../services/api';
+import api, { getApiError } from '../services/api';
 
-const keyMetadata = ({ id, name, keyPrefix, createdAt, lastUsedAt, grants = [] }) => (
+const keyMetadata = ({ id, name, keyPrefix, createdAt, lastUsedAt, grants = [] }: KeyMetadata) => (
   { id, name, keyPrefix, createdAt, lastUsedAt, grants }
 );
 
 const ApiKeys = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [apiKeys, setApiKeys] = useState([]);
+  const [apiKeys, setApiKeys] = useState<KeyMetadata[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [newKeyName, setNewKeyName] = useState('');
   const [tableId, setTableId] = useState('');
   const [access, setAccess] = useState('read');
-  const [tables, setTables] = useState([]);
-  const [nextAfter, setNextAfter] = useState(null);
+  const [tables, setTables] = useState<TableOption[]>([]);
+  const [nextAfter, setNextAfter] = useState<number | null>(null);
   const [loadingTables, setLoadingTables] = useState(true);
   const [tablesError, setTablesError] = useState(false);
-  const [newKey, setNewKey] = useState(null);
+  const [newKey, setNewKey] = useState<{ id: number; secret: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const toggleSidebar = () => {
@@ -30,7 +31,7 @@ const ApiKeys = () => {
 
   const fetchApiKeys = async () => {
     try {
-      const response = await api.get('/keys');
+      const response = await api.get<KeyMetadata[]>('/keys');
       setApiKeys(response.data.map(keyMetadata));
       setError(null);
     } catch {
@@ -40,11 +41,11 @@ const ApiKeys = () => {
     }
   };
 
-  const fetchTablePage = async (after = null) => {
+  const fetchTablePage = async (after: number | null = null) => {
     setLoadingTables(true);
     setTablesError(false);
     try {
-      const response = await api.get(after === null ? '/keys/tables' : `/keys/tables?after=${after}`);
+      const response = await api.get<{ tables: TableOption[]; nextAfter: number | null }>(after === null ? '/keys/tables' : `/keys/tables?after=${after}`);
       setTables((current) => after === null ? response.data.tables : [...current, ...response.data.tables]);
       setNextAfter(response.data.nextAfter);
     } catch {
@@ -59,12 +60,12 @@ const ApiKeys = () => {
     fetchTablePage();
   }, []);
 
-  const handleCreateKey = async (event) => {
+  const handleCreateKey = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading || creating || !newKeyName.trim() || !tableId) return;
     setCreating(true);
     try {
-      const response = await api.post('/keys', { name: newKeyName.trim(), tableId: Number(tableId), access });
+      const response = await api.post<KeyMetadata & { key: string }>('/keys', { name: newKeyName.trim(), tableId: Number(tableId), access });
       const { key } = response.data;
       const metadata = keyMetadata(response.data);
       setApiKeys((current) => [metadata, ...current]);
@@ -74,13 +75,13 @@ const ApiKeys = () => {
       setAccess('read');
       setError(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create API key');
+      setError(getApiError(err)?.data?.message || 'Failed to create API key');
     } finally {
       setCreating(false);
     }
   };
 
-  const handleRevokeKey = async (id) => {
+  const handleRevokeKey = async (id: number) => {
     if (!window.confirm('Are you sure you want to revoke this API key? This action cannot be undone.')) return;
     try {
       await api.delete(`/keys/${id}`);
@@ -92,6 +93,7 @@ const ApiKeys = () => {
   };
 
   const handleCopy = async () => {
+    if (!newKey) return;
     try {
       await navigator.clipboard.writeText(newKey.secret);
       setCopied(true);

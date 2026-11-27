@@ -35,7 +35,7 @@ const Databases = () => {
     fetchDatabases(1, 9, searchQuery, sortBy, order);
   }, [fetchDatabases, searchQuery, sortOption]);
 
-  const handlePageChange = (newPage) => {
+  const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= pagination.totalPages) {
       let sortBy = 'createdAt';
       let order = 'desc';

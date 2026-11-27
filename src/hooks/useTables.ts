@@ -1,9 +1,8 @@
-import { useDatabaseContext } from '../context/DatabaseContext';
+import { useDatabaseContext } from '../context/databaseState';
 
 const useTables = () => {
   const {
     tables,
-    currentTable,
     loading,
     error,
     pagination,
@@ -14,7 +13,6 @@ const useTables = () => {
 
   return {
     tables,
-    currentTable,
     loading,
     error,
     pagination,

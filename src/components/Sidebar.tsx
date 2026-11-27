@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { LayoutDashboard, Database, Plus, FileText, Key } from "lucide-react";
 
-const Sidebar = ({ isOpen }) => {
+const Sidebar = ({ isOpen }: { isOpen: boolean }) => {
   const navigate = useNavigate();
   const location = useLocation();
   

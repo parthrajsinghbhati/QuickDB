@@ -1,7 +1,8 @@
+import type { Column, TableRecord } from '../types';
 import React from 'react';
 import { Trash2, Edit2 } from 'lucide-react';
 
-const TableGrid = ({ columns, records, onDeleteRecord, onEditRecord }) => {
+const TableGrid = ({ columns, records, onDeleteRecord, onEditRecord }: { columns: Column[]; records: TableRecord[]; onDeleteRecord?: (id: number) => void; onEditRecord?: (record: TableRecord) => void }) => {
   return (
     <div className="overflow-x-auto rounded-2xl border border-outline-variant/20 bg-surface-container-low/50 shadow-inner">
       <table className="w-full text-left border-collapse font-mono text-sm">
@@ -33,15 +34,17 @@ const TableGrid = ({ columns, records, onDeleteRecord, onEditRecord }) => {
               </td>
             </tr>
           ) : (
-            records.map((record) => (
+            records.map((record) => {
+              const data = record.data && typeof record.data === "object" && !Array.isArray(record.data) ? record.data : {};
+              return (
               <tr key={record.id} className="hover:bg-primary/5 transition-colors group">
                 <td className="p-4 px-6 text-on-surface-variant/80 border-r border-outline-variant/10">{record.id}</td>
                 {columns.map((col, idx) => (
                   <td key={idx} className="p-4 px-6 text-on-surface whitespace-nowrap max-w-xs overflow-hidden text-ellipsis border-r border-outline-variant/10">
-                    {typeof record.data[col.name] === 'object' 
-                      ? <span className="text-tertiary">{JSON.stringify(record.data[col.name])}</span> 
-                      : (record.data[col.name] !== undefined && record.data[col.name] !== null 
-                          ? String(record.data[col.name]) 
+                    {typeof data[col.name] === 'object'
+                      ? <span className="text-tertiary">{JSON.stringify(data[col.name])}</span>
+                      : (data[col.name] !== undefined && data[col.name] !== null
+                          ? String(data[col.name])
                           : <span className="text-outline/40 italic">null</span>)}
                   </td>
                 ))}
@@ -65,7 +68,8 @@ const TableGrid = ({ columns, records, onDeleteRecord, onEditRecord }) => {
                   </div>
                 </td>
               </tr>
-            ))
+              );
+            })
           )}
         </tbody>
       </table>

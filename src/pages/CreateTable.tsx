@@ -1,3 +1,4 @@
+import type { ColumnDefinition } from '../types';
 import React, { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Plus, Trash2, Edit2, Hash, Type, Calendar, Check, Loader, ArrowLeft, Database, Layers } from 'lucide-react'
@@ -32,11 +33,11 @@ const CreateTable = () => {
     }]);
   };
 
-  const removeColumn = (columnId) => {
+  const removeColumn = (columnId: number) => {
     setColumns(columns.filter(c => c.id !== columnId));
   };
 
-  const updateColumn = (columnId, field, value) => {
+  const updateColumn = (columnId: number, field: "name" | "type", value: string) => {
     setColumns(columns.map(c => {
       if (c.id === columnId) {
         return { ...c, [field]: value };
@@ -49,7 +50,7 @@ const CreateTable = () => {
     if (!tableName.trim()) return;
     try {
       // Format columns for backend
-      const formattedColumns = columns.reduce((acc, col) => {
+      const formattedColumns = columns.reduce<Record<string, ColumnDefinition>>((acc, col) => {
         acc[col.name] = {
           type: col.type,
           constraints: col.constraints
@@ -57,9 +58,10 @@ const CreateTable = () => {
         return acc;
       }, {});
 
+      if (!id) return;
       await createTable(id, tableName, formattedColumns);
       navigate(`/dashboard/database/${id}`);
-    } catch (err) {
+    } catch {
       // Error handled by context
     }
   };
