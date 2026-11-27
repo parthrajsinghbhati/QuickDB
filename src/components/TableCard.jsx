@@ -15,7 +15,7 @@ const TableCard = ({ table }) => {
 
   const handleDelete = async (e) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this table?')) {
+    if (window.confirm(`Delete “${table.name}” and all its records? This also removes API key access to the table.`)) {
       try {
         await deleteTable(table.id);
       } catch (error) {

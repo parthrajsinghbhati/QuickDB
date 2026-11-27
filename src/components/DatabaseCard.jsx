@@ -7,7 +7,7 @@ const DatabaseCard = ({ db }) => {
 
   const handleDelete = async (e) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this database?')) {
+    if (window.confirm(`Delete “${db.name}” and all its tables and records? This also removes API key access to those tables.`)) {
       try {
         await deleteDatabase(db.id);
       } catch (error) {
