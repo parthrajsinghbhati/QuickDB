@@ -4,25 +4,39 @@ import { Database, Activity, Plus, FileText, BarChart2, Rocket, Loader, ChevronR
 import DashboardNavbar from '../components/DashboardNavbar'
 import Sidebar from '../components/Sidebar'
 import useDatabases from '../hooks/useDatabases'
+import api from '../services/api'
+
+type DashboardTotals = { databases: number; tables: number };
 
 const Dashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const navigate = useNavigate();
-  const { databases, loading, error, pagination, fetchDatabases } = useDatabases();
-  const [searchQuery] = useState('');
+  const { databases, loading, error, fetchDatabases } = useDatabases();
+  const [totals, setTotals] = useState<DashboardTotals | null>(null);
+  const [totalsError, setTotalsError] = useState(false);
+  const [totalsRequest, setTotalsRequest] = useState(0);
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
 
   useEffect(() => {
-    fetchDatabases(1, 4, searchQuery); // fetch up to 4 for grid
-  }, [fetchDatabases, searchQuery]);
+    fetchDatabases(1, 4);
+  }, [fetchDatabases]);
+
+  useEffect(() => {
+    let active = true;
+    api.get<DashboardTotals>('/databases/stats').then(
+      ({ data }) => { if (active) setTotals(data); },
+      () => { if (active) setTotalsError(true); },
+    );
+    return () => { active = false; };
+  }, [totalsRequest]);
 
   // Stats
   const stats = [
-    { label: 'Total Databases', value: pagination.total, icon: Database, colorClass: 'text-primary' },
-    { label: 'Active Tables', value: databases.reduce((acc, db) => acc + (db._count?.tables || 0), 0), icon: BarChart2, colorClass: 'text-secondary' },
+    { label: 'Total Databases', value: totals?.databases, icon: Database, colorClass: 'text-primary' },
+    { label: 'Total Tables', value: totals?.tables, icon: BarChart2, colorClass: 'text-secondary' },
   ];
 
   return (
@@ -56,14 +70,14 @@ const Dashboard = () => {
           </div>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            {stats.map((stat, index) => (
-              <div key={index} className="glass-card rounded-[2rem] p-8 relative overflow-hidden group">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10" aria-busy={!totals && !totalsError}>
+            {stats.map((stat) => (
+              <div key={stat.label} className="glass-card rounded-[2rem] p-8 relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 blur-[50px] -mr-20 -mt-20 rounded-full group-hover:bg-primary/10 transition-colors"></div>
                 <div className="flex items-start justify-between z-10 relative">
                   <div>
                     <span className="text-on-surface-variant font-bold uppercase tracking-widest text-xs">{stat.label}</span>
-                    <div className="text-5xl font-extrabold text-on-surface mt-2">{stat.value}</div>
+                    <div className="text-5xl font-extrabold text-on-surface mt-2">{stat.value ?? '—'}</div>
                   </div>
                   <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border border-outline-variant/10 bg-surface-container-highest ${stat.colorClass} shadow-inner`}>
                     <stat.icon size={28} strokeWidth={2.5} />
@@ -71,6 +85,15 @@ const Dashboard = () => {
                 </div>
               </div>
             ))}
+            {totalsError && (
+              <p role="alert" className="text-sm text-on-surface-variant md:col-span-2">
+                Could not load dashboard totals.{' '}
+                <button type="button" className="font-semibold text-primary underline" onClick={() => {
+                  setTotalsError(false);
+                  setTotalsRequest(request => request + 1);
+                }}>Try again</button>
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
