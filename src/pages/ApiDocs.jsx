@@ -4,6 +4,7 @@ import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
 import useDatabases from '../hooks/useDatabases';
 import { useDatabaseContext } from '../context/DatabaseContext';
+import { BASE_URL } from '../services/api';
 
 const ApiDocs = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -12,25 +13,9 @@ const ApiDocs = () => {
   const [selectedDatabase, setSelectedDatabase] = useState(null);
   const [selectedTable, setSelectedTable] = useState(null);
   const [copied, setCopied] = useState(null);
-  const [apiKey, setApiKey] = useState('YOUR_API_KEY');
 
   useEffect(() => {
     fetchDatabases();
-    // Fetch the first API key to use in examples
-    const fetchKey = async () => {
-      try {
-        const response = await fetch('https://quickdb-backend.onrender.com/api/keys', {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-        const data = await response.json();
-        if (data.length > 0) {
-          setApiKey(data[0].key);
-        }
-      } catch (err) {
-        console.error('Failed to fetch API key for docs', err);
-      }
-    };
-    fetchKey();
   }, [fetchDatabases]);
 
   useEffect(() => {
@@ -49,22 +34,22 @@ const ApiDocs = () => {
     setTimeout(() => setCopied(null), 2000);
   };
 
-  const baseUrl = 'https://quickdb-backend.onrender.com/api/data';
+  const baseUrl = `${BASE_URL}/data`;
 
   const getCodeExample = (method, tableId) => {
     const url = `${baseUrl}/${tableId}/records`;
 
     switch (method) {
       case 'GET':
-        return `// Get all records\nconst response = await fetch('${url}', {\n  method: 'GET',\n  headers: {\n    'x-api-key': '${apiKey}',\n    'Content-Type': 'application/json'\n  }\n});\n\nconst data = await response.json();\nconsole.log(data);`;
+        return `// Get all records\nconst response = await fetch('${url}', {\n  method: 'GET',\n  headers: {\n    'x-api-key': process.env.QUICKDB_API_KEY,\n    'Content-Type': 'application/json'\n  }\n});\n\nconst data = await response.json();\nconsole.log(data);`;
       case 'POST':
-        return `// Create a new record\nconst response = await fetch('${url}', {\n  method: 'POST',\n  headers: {\n    'x-api-key': '${apiKey}',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    // Your data here\n    name: "Example Name",\n    value: 123\n  })\n});\n\nconst newRecord = await response.json();\nconsole.log(newRecord);`;
+        return `// Create a new record\nconst response = await fetch('${url}', {\n  method: 'POST',\n  headers: {\n    'x-api-key': process.env.QUICKDB_API_KEY,\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    // Your data here\n    name: "Example Name",\n    value: 123\n  })\n});\n\nconst newRecord = await response.json();\nconsole.log(newRecord);`;
       case 'GET_ID':
-        return `// Get record by ID\nconst response = await fetch('${url}/:id', {\n  method: 'GET',\n  headers: {\n    'x-api-key': '${apiKey}',\n    'Content-Type': 'application/json'\n  }\n});\n\nconst record = await response.json();\nconsole.log(record);`;
+        return `// Get record by ID\nconst response = await fetch('${url}/:id', {\n  method: 'GET',\n  headers: {\n    'x-api-key': process.env.QUICKDB_API_KEY,\n    'Content-Type': 'application/json'\n  }\n});\n\nconst record = await response.json();\nconsole.log(record);`;
       case 'PUT':
-        return `// Update a record\nconst response = await fetch('${url}/:id', {\n  method: 'PUT',\n  headers: {\n    'x-api-key': '${apiKey}',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    // Updated data\n    name: "Updated Name"\n  })\n});\n\nconst updatedRecord = await response.json();\nconsole.log(updatedRecord);`;
+        return `// Update a record\nconst response = await fetch('${url}/:id', {\n  method: 'PUT',\n  headers: {\n    'x-api-key': process.env.QUICKDB_API_KEY,\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    // Updated data\n    name: "Updated Name"\n  })\n});\n\nconst updatedRecord = await response.json();\nconsole.log(updatedRecord);`;
       case 'DELETE':
-        return `// Delete a record\nconst response = await fetch('${url}/:id', {\n  method: 'DELETE',\n  headers: {\n    'x-api-key': '${apiKey}',\n    'Content-Type': 'application/json'\n  }\n});\n\nconst result = await response.json();\nconsole.log(result);`;
+        return `// Delete a record\nconst response = await fetch('${url}/:id', {\n  method: 'DELETE',\n  headers: {\n    'x-api-key': process.env.QUICKDB_API_KEY,\n    'Content-Type': 'application/json'\n  }\n});\n\nconst result = await response.json();\nconsole.log(result);`;
       default:
         return '';
     }
@@ -141,7 +126,7 @@ const ApiDocs = () => {
             <div className="flex-1 min-w-0">
               <div className="mb-10">
                 <h1 className="text-4xl md:text-5xl font-extrabold text-on-surface tracking-tight mb-2">API Reference</h1>
-                <p className="text-on-surface-variant text-lg">Auto-generated REST endpoints for your mapped tables.</p>
+                <p className="text-on-surface-variant text-lg">Run these examples on your server with your key stored in the QUICKDB_API_KEY environment variable.</p>
               </div>
 
               {/* Base URL Card */}
@@ -198,7 +183,7 @@ const ApiDocs = () => {
                                <div className="w-3 h-3 rounded-full bg-error/50"></div>
                                <div className="w-3 h-3 rounded-full bg-secondary/50"></div>
                                <div className="w-3 h-3 rounded-full bg-emerald-400/50"></div>
-                               <span className="text-xs font-bold tracking-widest uppercase text-on-surface-variant/50 ml-3">JavaScript Example</span>
+                               <span className="text-xs font-bold tracking-widest uppercase text-on-surface-variant/50 ml-3">Server-side JavaScript</span>
                             </div>
                             <button
                               onClick={() => handleCopy(getCodeExample(endpoint.id === 'get-id' ? 'GET_ID' : endpoint.method, selectedTable.id), endpoint.id)}

@@ -4,6 +4,10 @@ import DashboardNavbar from '../components/DashboardNavbar';
 import Sidebar from '../components/Sidebar';
 import api from '../services/api';
 
+const keyMetadata = ({ id, name, keyPrefix, createdAt, lastUsedAt }) => (
+  { id, name, keyPrefix, createdAt, lastUsedAt }
+);
+
 const ApiKeys = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [apiKeys, setApiKeys] = useState([]);
@@ -11,7 +15,8 @@ const ApiKeys = () => {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
   const [newKeyName, setNewKeyName] = useState('');
-  const [copied, setCopied] = useState(null);
+  const [newKey, setNewKey] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -20,9 +25,9 @@ const ApiKeys = () => {
   const fetchApiKeys = async () => {
     try {
       const response = await api.get('/keys');
-      setApiKeys(response.data);
+      setApiKeys(response.data.map(keyMetadata));
       setError(null);
-    } catch (err) {
+    } catch {
       setError('Failed to fetch API keys');
     } finally {
       setLoading(false);
@@ -34,15 +39,19 @@ const ApiKeys = () => {
   }, []);
 
   const handleCreateKey = async () => {
-    if (!newKeyName.trim()) return;
+    if (loading || creating || !newKeyName.trim()) return;
     setCreating(true);
     try {
-      const response = await api.post('/keys', { name: newKeyName });
-      setApiKeys([response.data, ...apiKeys]);
+      const response = await api.post('/keys', { name: newKeyName.trim() });
+      const { key } = response.data;
+      const metadata = keyMetadata(response.data);
+      setApiKeys((current) => [metadata, ...current]);
+      setNewKey({ id: metadata.id, secret: key });
+      setCopied(false);
       setNewKeyName('');
       setError(null);
     } catch (err) {
-      setError('Failed to create API key');
+      setError(err.response?.data?.message || 'Failed to create API key');
     } finally {
       setCreating(false);
     }
@@ -52,16 +61,20 @@ const ApiKeys = () => {
     if (!window.confirm('Are you sure you want to revoke this API key? This action cannot be undone.')) return;
     try {
       await api.delete(`/keys/${id}`);
-      setApiKeys(apiKeys.filter(key => key.id !== id));
-    } catch (err) {
+      setApiKeys((current) => current.filter(key => key.id !== id));
+      setNewKey((current) => current?.id === id ? null : current);
+    } catch {
       setError('Failed to revoke API key');
     }
   };
 
-  const handleCopy = (text, id) => {
-    navigator.clipboard.writeText(text);
-    setCopied(id);
-    setTimeout(() => setCopied(null), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(newKey.secret);
+      setCopied(true);
+    } catch {
+      setError('Could not copy the key. Select and copy it manually.');
+    }
   };
 
   return (
@@ -89,6 +102,8 @@ const ApiKeys = () => {
             <div className="flex flex-col md:flex-row gap-4 relative z-10">
               <input
                 type="text"
+                aria-label="API key name"
+                maxLength={100}
                 value={newKeyName}
                 onChange={(e) => setNewKeyName(e.target.value)}
                 placeholder="Ex: Production Vercel App"
@@ -96,7 +111,7 @@ const ApiKeys = () => {
               />
               <button
                 onClick={handleCreateKey}
-                disabled={creating || !newKeyName.trim()}
+                disabled={loading || creating || !newKeyName.trim()}
                 className="cta-gradient neon-bloom disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-8 py-4 rounded-xl transition-transform hover:scale-[1.02] flex items-center justify-center gap-3 shadow-lg"
               >
                 {creating ? <Loader className="animate-spin" size={20} /> : <Plus size={20} strokeWidth={3} />}
@@ -105,9 +120,24 @@ const ApiKeys = () => {
             </div>
           </div>
 
+          {newKey && (
+            <section aria-labelledby="new-key-title" className="glass-card mb-8 rounded-2xl border border-primary/30 p-5">
+              <h2 id="new-key-title" className="text-lg font-bold">Copy your new API key</h2>
+              <p className="mt-1 text-sm text-on-surface-variant">Store this key in a server-side secret. You can only see it here.</p>
+              <code className="mt-3 block select-all break-all rounded-lg bg-surface-container p-3 text-primary">{newKey.secret}</code>
+              <div className="mt-4 flex gap-3">
+                <button type="button" onClick={handleCopy} className="inline-flex items-center gap-2 rounded-lg bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? 'Copied' : 'Copy key'}
+                </button>
+                <button type="button" onClick={() => setNewKey(null)} className="rounded-lg px-4 py-2 text-sm font-semibold text-on-surface-variant">Done</button>
+              </div>
+            </section>
+          )}
+
           {/* Error Message */}
           {error && (
-            <div className="mb-8 p-5 bg-error-container/20 border border-error/30 rounded-2xl text-error font-medium flex items-center gap-3">
+            <div role="alert" className="mb-8 p-5 bg-error-container/20 border border-error/30 rounded-2xl text-error font-medium flex items-center gap-3">
               <AlertCircle size={22} className="flex-shrink-0" />
               {error}
             </div>
@@ -145,18 +175,7 @@ const ApiKeys = () => {
                           Created {new Date(key.createdAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <code className="bg-surface-container px-4 py-2 rounded-lg text-primary font-mono text-sm border border-outline-variant/10 shadow-inner flex-1 min-w-0 break-all select-all">
-                          {key.key}
-                        </code>
-                        <button
-                          onClick={() => handleCopy(key.key, key.id)}
-                          className="p-2.5 bg-surface-container-high hover:bg-primary/20 rounded-lg transition-colors text-on-surface-variant hover:text-primary border border-outline-variant/10 cursor-pointer"
-                          title="Copy Key"
-                        >
-                          {copied === key.id ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
-                        </button>
-                      </div>
+                      {key.keyPrefix && <code className="inline-block rounded-lg bg-surface-container px-4 py-2 font-mono text-sm text-primary">{key.keyPrefix}…</code>}
                       {key.lastUsedAt && (
                         <p className="text-xs font-mono font-medium text-on-surface-variant/70 mt-3 flex items-center gap-2">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>

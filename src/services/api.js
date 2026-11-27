@@ -1,4 +1,4 @@
-const BASE_URL = 'https://quickdb-backend.onrender.com/api';
+export const BASE_URL = (import.meta.env.VITE_API_URL || 'https://quickdb-backend.onrender.com/api').replace(/\/+$/, '');
 
 const request = async (method, endpoint, body = null) => {
   const token = localStorage.getItem('token');

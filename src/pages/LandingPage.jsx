@@ -74,7 +74,7 @@ export default function LandingPage() {
           <div className="md:col-span-2 glass-card rounded-[2rem] p-10 flex items-center justify-between gap-8 group">
             <div className="flex-1">
               <h3 className="text-2xl font-bold mb-2">Secure API Access</h3>
-              <p className="text-on-surface-variant text-sm">Generate secure API keys from our dashboard. Control exactly which tables your frontend applications can read from or write to.</p>
+              <p className="text-on-surface-variant text-sm">Generate and revoke API keys from the dashboard to access records in your tables from your server.</p>
             </div>
             <div className="w-32 h-32 flex-shrink-0 relative">
               <div className="absolute inset-0 bg-secondary/10 rounded-full animate-ping opacity-20"></div>
@@ -87,7 +87,7 @@ export default function LandingPage() {
           <div className="glass-card rounded-[2rem] p-8 flex flex-col justify-center border-outline-variant/5">
             <div className="text-xs font-mono text-primary mb-2 uppercase tracking-widest">Connect</div>
             <h4 className="text-xl font-bold">Simple HTTP APIs</h4>
-            <p className="text-on-surface-variant text-xs mt-2">Use fetch() or axios directly from your frontend code. No complex ORMs or SQL required.</p>
+            <p className="text-on-surface-variant text-xs mt-2">Call the API from your server using a standard HTTP client.</p>
           </div>
         </div>
       </section>
@@ -121,7 +121,7 @@ export default function LandingPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-lg mb-2 text-on-surface">Effortless Integration</h4>
-                  <p className="text-on-surface-variant text-sm">Grab your API key and start building your client-side application immediately using standard fetch requests.</p>
+                  <p className="text-on-surface-variant text-sm">Keep your API key in a server-side secret and use it to call QuickDB’s record endpoints.</p>
                 </div>
               </div>
             </div>
