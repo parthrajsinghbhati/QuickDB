@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Database, Book, User, LogOut, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
+import { handleLogout as clearSession } from "../utils/auth";
 
 const DashboardNavbar = ({ toggleSidebar }) => {
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -28,10 +32,20 @@ const DashboardNavbar = ({ toggleSidebar }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/');
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await api.post('/auth/logout');
+    } catch (error) {
+      if (error.response?.status !== 401) {
+        setLogoutError("Could not log out. Try again.");
+        setLoggingOut(false);
+        return;
+      }
+    }
+    clearSession();
+    navigate('/', { replace: true });
   };
 
   return (
@@ -83,11 +97,13 @@ const DashboardNavbar = ({ toggleSidebar }) => {
               <div className="p-2">
                 <button 
                   onClick={handleLogout}
+                  disabled={loggingOut}
                   className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-error hover:bg-error-container/20 rounded-xl transition-colors font-medium"
                 >
                   <LogOut size={16} />
                   Logout
                 </button>
+                {logoutError && <p role="alert" className="px-3 py-1 text-sm text-error">{logoutError}</p>}
               </div>
             </div>
           )}

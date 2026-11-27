@@ -3,17 +3,17 @@ export const isTokenValid = (token) => {
     try {
         const payloadBase64 = token.split('.')[1];
         if (!payloadBase64) return false;
-        const decodedJson = atob(payloadBase64);
+        const decodedJson = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
         const payload = JSON.parse(decodedJson);
         const exp = payload.exp;
         
-        if (!exp) return false;
+        if (!Number.isFinite(exp) || typeof payload.jti !== 'string') return false;
         
         if (Date.now() >= exp * 1000) {
             return false;
         }
         return true;
-    } catch (e) {
+    } catch {
         return false;
     }
 };

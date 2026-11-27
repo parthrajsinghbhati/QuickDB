@@ -70,8 +70,7 @@ const Auth = () => {
         const status = error.response?.status;
         const result = error.response?.data;
         
-        if (status === 404 && currentState === 'login') return 'User not found. Please sign up first.';
-        if (status === 401 && currentState === 'login') return 'Invalid credentials. Please check your password.';
+        if (status === 401 && currentState === 'login') return 'Invalid email or password.';
         if (status === 400 && currentState === 'register') {
             return result?.message === 'User already exists' 
               ? 'User already exists. Please log in.' 

@@ -1,3 +1,5 @@
+import { handleLogout } from '../utils/auth.js';
+
 export const BASE_URL = (import.meta.env.VITE_API_URL || 'https://quickdb-backend.onrender.com/api').replace(/\/+$/, '');
 
 const request = async (method, endpoint, body = null) => {
@@ -24,6 +26,10 @@ const request = async (method, endpoint, body = null) => {
     const data = await response.json();
 
     if (!response.ok) {
+      if (response.status === 401 && token && !endpoint.startsWith('/auth/') && localStorage.getItem('token') === token) {
+        handleLogout();
+        window.location.replace('/auth');
+      }
       // Mimic axios error structure
       const error = new Error(data.message || 'An error occurred');
       error.response = {
